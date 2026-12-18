@@ -3239,6 +3239,9 @@ let view = {
         if (!rh) {
             return "";
         }
+        const translateUi = (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate)
+            ? window.__hotSpringsZh.translate
+            : function(text) { return text; };
         const lines = [];
         for (let i = 0; i < rh.jobQueue.length; i++) {
             const jobKey = rh.jobQueue[i];
@@ -3249,9 +3252,9 @@ let view = {
                     continue;
                 }
                 const def = resortData.foxDenUnlockGetDef(unlockKey);
-                let name = "Building " + ((def && def.label) || unlockKey);
+                let name = "正在建造" + translateUi(String((def && def.label) || unlockKey));
                 if (site.paused) {
-                    name += " (paused)";
+                    name += "（已暂停）";
                 }
                 lines.push(name);
                 continue;
@@ -3262,11 +3265,11 @@ let view = {
             }
             const parsed = engine.parseUpgradeGatherJobKey(jobKey);
             const up = parsed ? engine.getUpgradeDef(parsed.scopeKey, parsed.upgradeKey) : null;
-            const upgradeName = (up && (up.name || up.label)) || jobKey;
-            const buildingName = parsed ? resortData.getScopeDisplayName(parsed.scopeKey) : "";
-            let name = buildingName ? `${upgradeName} in ${buildingName}` : upgradeName;
+            const upgradeName = translateUi(String((up && (up.name || up.label)) || jobKey));
+            const buildingName = parsed ? translateUi(String(resortData.getScopeDisplayName(parsed.scopeKey))) : "";
+            let name = buildingName ? buildingName + "：" + upgradeName : upgradeName;
             if (job.paused) {
-                name += " (paused)";
+                name += "（已暂停）";
             }
             lines.push(name);
         }
@@ -3275,9 +3278,9 @@ let view = {
         }
         const numbered = [];
         for (let n = 0; n < lines.length; n++) {
-            numbered.push(`${n + 1}. ${lines[n]}`);
+            numbered.push((n + 1) + ". " + lines[n]);
         }
-        return "Fox Den Queue<br>" + numbered.join("<br>");
+        return "狐穴队列<br>" + numbered.join("<br>");
     },
     showFoxDenQueueTip: function() {
         const tip = viewData.cached.foxDenQueueTip || document.getElementById("foxDenQueueTip");
@@ -4022,40 +4025,37 @@ let view = {
         const entries = (inn && inn.guestLog) || [];
         if (!viewData.guestLogSnapshots.length) {
             for (let gli = 0; gli < 5; gli++) {
-                viewData.guestLogSnapshots[gli] = {
-                    row: viewData.cached[`guestLogRow_${gli}`],
-                    text: viewData.cached[`guestLogRow_${gli}_text`],
-                    snap: null
-                };
+                viewData.guestLogSnapshots[gli] = { row: viewData.cached[`guestLogRow_${gli}`], text: viewData.cached[`guestLogRow_${gli}_text`], snap: null };
             }
         }
+        const translateUi = (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate) ? window.__hotSpringsZh.translate : function(text) { return text; };
+        const beadIcon = resortData.resourceIconHtml("starBeads");
         for (let gli = 0; gli < 5; gli++) {
             const rowRef = viewData.guestLogSnapshots[gli];
-            if (!rowRef || !rowRef.row) {
-                continue;
-            }
+            if (!rowRef || !rowRef.row) continue;
             const entry = entries[gli];
             if (!entry) {
-                if (rowRef.row.style.display !== "none") {
-                    rowRef.row.style.display = "none";
-                }
+                if (rowRef.row.style.display !== "none") rowRef.row.style.display = "none";
                 rowRef.snap = null;
                 continue;
             }
-            if (rowRef.row.style.display === "none") {
-                rowRef.row.style.display = "";
-            }
-            const guestType = entry.type || "wanderer";
-            let nextSnap = entry.isRepeat
-                ? `A ${guestType} at Room ${entry.room}`
-                : `A ${guestType} stayed at Room ${entry.room} and left after ${entry.staySeconds} seconds, giving ${entry.starBeads} star beads for resting well.`;
-            if (entry.extraText) {
-                nextSnap += entry.extraText;
+            if (rowRef.row.style.display === "none") rowRef.row.style.display = "";
+            const guestLabel = translateUi(String(entry.type || "wanderer"));
+            let nextSnap;
+            if (entry.isRepeat) {
+                nextSnap = `<b>${entry.room}号客房</b>的${guestLabel}觉得自己还没准备好离开，于是重新开始了访问。`;
+            } else {
+                const beads = intToStringRound(entry.starBeads || 0);
+                const seconds = Math.max(0, Math.round(entry.staySeconds || 0));
+                nextSnap = `一位${guestLabel}在<b>${entry.room}号客房</b>休息了 ${seconds} 秒，离开时因休息得好而赠送了 ${beads} 枚 ${beadIcon} 星珠。`;
+                const used = [];
+                if (entry.usedSoap) used.push("肥皂");
+                if (entry.usedTowel) used.push("毛巾");
+                if (used.length) nextSnap += ` 他还用了${used.join("和")}。`;
+                if (entry.ateNoodles) nextSnap += " 他还吃了面。";
             }
             if (rowRef.snap !== nextSnap) {
-                if (rowRef.text) {
-                    rowRef.text.innerHTML = resortData.insertResourceIcons(nextSnap);
-                }
+                if (rowRef.text) rowRef.text.innerHTML = nextSnap;
                 rowRef.snap = nextSnap;
             }
         }
@@ -4095,48 +4095,29 @@ let view = {
     updateGuestsList: function() {
         const guests = (data.progress.base && data.progress.base.inn && data.progress.base.inn.guests) || [];
         const phrases = [
-            "They have rested",
-            "They have confronted",
-            "They have found peace with",
-            "They have let go of"
+            "他们休息了一会儿，舒适度提升了 ",
+            "他们直面了恐惧，放下了 ",
+            "他们学会接纳错误，释怀了 ",
+            "他们放下了遗憾，舒缓了 "
         ];
-        const endings = [
-            "of their cares away",
-            "of their fears",
-            "of their mistakes",
-            "of their regrets"
-        ];
+        const endings = [" 点疲惫。", " 点不安。", " 点自责。", " 点烦恼。"];
+        const translateUi = (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate) ? window.__hotSpringsZh.translate : function(text) { return text; };
         const guestRowByGuestId = viewData.guestRowByGuestId;
         const guestRowFreeSlots = viewData.guestRowFreeSlots;
         if (!viewData.guestRowSnapshots.length) {
             for (let gi = 0; gi < 10; gi++) {
-                viewData.guestRowSnapshots[gi] = {
-                    row: viewData.cached[`guestRow_${gi}`],
-                    type: viewData.cached[`guestRow_${gi}_type`],
-                    state: viewData.cached[`guestRow_${gi}_state`],
-                    time: viewData.cached[`guestRow_${gi}_time`],
-                    restText: viewData.cached[`guestRow_${gi}_rest_text`],
-                    restfulness: viewData.cached[`guestRow_${gi}_restfulness`],
-                    restEnd: viewData.cached[`guestRow_${gi}_rest_end`],
-                    snap: null
-                };
+                viewData.guestRowSnapshots[gi] = { row: viewData.cached[`guestRow_${gi}`], type: viewData.cached[`guestRow_${gi}_type`], state: viewData.cached[`guestRow_${gi}_state`], time: viewData.cached[`guestRow_${gi}_time`], restText: viewData.cached[`guestRow_${gi}_rest_text`], restfulness: viewData.cached[`guestRow_${gi}_restfulness`], restEnd: viewData.cached[`guestRow_${gi}_rest_end`], snap: null };
                 guestRowFreeSlots.push(gi);
             }
         }
         const activeGuestIds = {};
-        for (let gi = 0; gi < guests.length; gi++) {
-            activeGuestIds[guests[gi].id] = true;
-        }
+        for (let gi = 0; gi < guests.length; gi++) activeGuestIds[guests[gi].id] = true;
         for (const guestIdKey in guestRowByGuestId) {
             if (!activeGuestIds[guestIdKey]) {
                 const slot = guestRowByGuestId[guestIdKey];
                 const rowRef = viewData.guestRowSnapshots[slot];
-                if (rowRef && rowRef.row && rowRef.row.style.display !== "none") {
-                    rowRef.row.style.display = "none";
-                }
-                if (rowRef) {
-                    rowRef.snap = null;
-                }
+                if (rowRef && rowRef.row && rowRef.row.style.display !== "none") rowRef.row.style.display = "none";
+                if (rowRef) rowRef.snap = null;
                 guestRowFreeSlots.push(slot);
                 delete guestRowByGuestId[guestIdKey];
             }
@@ -4147,58 +4128,28 @@ let view = {
             let slot = guestRowByGuestId[guestId];
             if (slot === undefined) {
                 slot = guestRowFreeSlots.length ? guestRowFreeSlots.pop() : undefined;
-                if (slot === undefined) {
-                    continue;
-                }
+                if (slot === undefined) continue;
                 guestRowByGuestId[guestId] = slot;
             }
             const rowRef = viewData.guestRowSnapshots[slot];
-            if (!rowRef || !rowRef.row) {
-                continue;
-            }
-            if (rowRef.row.style.display === "none") {
-                rowRef.row.style.display = "";
-            }
+            if (!rowRef || !rowRef.row) continue;
+            if (rowRef.row.style.display === "none") rowRef.row.style.display = "";
             const ix = guest.restTextIndex % phrases.length;
             const nextSnap = {
-                type: guest.type,
+                type: translateUi(String(guest.type || "wanderer")),
                 state: engine.getGuestItineraryStepLabel(guest.itineraryStep || "settleIn"),
-                time: `${Math.ceil(Math.max(0, guest.timeToNext || 0))}s`,
-                restText: `${phrases[ix]} `,
+                time: `${Math.ceil(Math.max(0, guest.timeToNext || 0))} 秒`,
+                restText: phrases[ix],
                 restfulness: round1(guest.restfulness || 0),
                 restEnd: endings[ix]
             };
             const prev = rowRef.snap;
-            if (!prev || prev.type !== nextSnap.type) {
-                if (rowRef.type) {
-                    rowRef.type.textContent = nextSnap.type;
-                }
-            }
-            if (!prev || prev.state !== nextSnap.state) {
-                if (rowRef.state) {
-                    rowRef.state.textContent = nextSnap.state;
-                }
-            }
-            if (!prev || prev.time !== nextSnap.time) {
-                if (rowRef.time) {
-                    rowRef.time.textContent = nextSnap.time;
-                }
-            }
-            if (!prev || prev.restText !== nextSnap.restText) {
-                if (rowRef.restText) {
-                    rowRef.restText.textContent = nextSnap.restText;
-                }
-            }
-            if (!prev || prev.restfulness !== nextSnap.restfulness) {
-                if (rowRef.restfulness) {
-                    rowRef.restfulness.textContent = nextSnap.restfulness;
-                }
-            }
-            if (!prev || prev.restEnd !== nextSnap.restEnd) {
-                if (rowRef.restEnd) {
-                    rowRef.restEnd.textContent = nextSnap.restEnd;
-                }
-            }
+            if (!prev || prev.type !== nextSnap.type) { if (rowRef.type) rowRef.type.textContent = nextSnap.type; }
+            if (!prev || prev.state !== nextSnap.state) { if (rowRef.state) rowRef.state.textContent = nextSnap.state; }
+            if (!prev || prev.time !== nextSnap.time) { if (rowRef.time) rowRef.time.textContent = nextSnap.time; }
+            if (!prev || prev.restText !== nextSnap.restText) { if (rowRef.restText) rowRef.restText.textContent = nextSnap.restText; }
+            if (!prev || prev.restfulness !== nextSnap.restfulness) { if (rowRef.restfulness) rowRef.restfulness.textContent = nextSnap.restfulness; }
+            if (!prev || prev.restEnd !== nextSnap.restEnd) { if (rowRef.restEnd) rowRef.restEnd.textContent = nextSnap.restEnd; }
             rowRef.snap = nextSnap;
         }
         this.updateGuestItineraryPanel();

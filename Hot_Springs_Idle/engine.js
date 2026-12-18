@@ -5038,21 +5038,11 @@ let engine = {
         return 0;
     },
     getGuestItineraryStepLabel: function(stepKey) {
-        if (stepKey === "settleIn") {
-            return "Settle in";
-        }
-        if (stepKey === "watchWaterSpirits") {
-            return "Watch Water Spirits Play";
-        }
-        if (stepKey === "soakHotSprings") {
-            return "Soak in Hot Bath";
-        }
-        if (stepKey === "eatNoodles") {
-            return "Eat Noodles";
-        }
-        if (stepKey === "rest") {
-            return "Rest";
-        }
+        if (stepKey === "settleIn") return "安顿入住";
+        if (stepKey === "watchWaterSpirits") return "观看水灵嬉戏";
+        if (stepKey === "soakHotSprings") return "泡热水澡";
+        if (stepKey === "eatNoodles") return "吃面";
+        if (stepKey === "rest") return "休息";
         return stepKey || "";
     },
     getGuestItineraryPanelLines: function() {
@@ -7092,15 +7082,15 @@ let engine = {
     },
     getSpiritDefaultName: function(spirit) {
         if (!spirit) {
-            return "Spirit";
+            return "精灵";
         }
         const kind = spirit.kind || "earth";
-        const kindLabel = kind.charAt(0).toUpperCase() + kind.slice(1);
-        return kindLabel + " Spirit #" + spirit.id;
+        const kindLabels = { earth: "土灵", water: "水灵", fire: "火灵", plant: "木灵" };
+        return (kindLabels[kind] || "精灵") + " #" + spirit.id;
     },
     getSpiritDisplayName: function(spirit) {
         if (!spirit) {
-            return "Spirit";
+            return "精灵";
         }
         const custom = engine.sanitizeSpiritName(spirit.name);
         if (custom) {

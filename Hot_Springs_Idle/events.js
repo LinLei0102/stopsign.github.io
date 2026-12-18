@@ -2481,6 +2481,9 @@ let events = {
         if (!list) {
             return;
         }
+        const translateUi = (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate)
+            ? window.__hotSpringsZh.translate
+            : function(text) { return text; };
         const keys = resortData.workerAssignmentSiteKeys || [];
         let html = "";
         for (let i = 0; i < keys.length; i++) {
@@ -2490,23 +2493,23 @@ let events = {
             if (n <= 0) {
                 continue;
             }
-            html += `<div class="kitsune-assign-tip-row">${resortData.getScopeDisplayName(sk)}: ${n}</div>`;
+            html += `<div class="kitsune-assign-tip-row">${translateUi(String(resortData.getScopeDisplayName(sk)))}：${n}</div>`;
         }
         const traders = data.progress.base && data.progress.base.market && data.progress.base.market.assignedTraders
             ? data.progress.base.market.assignedTraders : 0;
         if (traders > 0) {
-            html += `<div class="kitsune-assign-tip-row">Market Traders: ${traders}</div>`;
+            html += `<div class="kitsune-assign-tip-row">集市商人：${traders}</div>`;
         }
         const prayerStatues = (typeof resortData !== "undefined" && resortData.prayerStatueCatalog) || [];
         for (let pi = 0; pi < prayerStatues.length; pi++) {
             const pst = engine.getPrayerStatueState(prayerStatues[pi].id);
             const pn = pst && pst.workers ? pst.workers : 0;
             if (pn > 0) {
-                html += `<div class="kitsune-assign-tip-row">${prayerStatues[pi].name}: ${pn}</div>`;
+                html += `<div class="kitsune-assign-tip-row">${translateUi(String(prayerStatues[pi].name))}：${pn}</div>`;
             }
         }
         if (!html) {
-            html = `<div class="kitsune-assign-tip-row muted-text">None assigned</div>`;
+            html = `<div class="kitsune-assign-tip-row muted-text">暂未指派</div>`;
         }
         list.innerHTML = html;
     },

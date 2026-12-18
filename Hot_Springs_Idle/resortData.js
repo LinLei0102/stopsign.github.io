@@ -333,7 +333,8 @@ var resortData = {
         const icon = (key === "wood" || key === "hardwood" || key === "stone" || key === "ore" || key === "bars" || key === "limestone" || key === "quicklime" || key === "ash")
             ? " " + resortData.resourceIconHtml(key)
             : "";
-        return `${intToStringRound(delivered)}/<span class="cost-amt${cls}">${intToStringRound(required)}</span>${icon} ${label}`;
+        const localizedLabel = (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate) ? window.__hotSpringsZh.translate(label) : label;
+        return `${intToStringRound(delivered)}/<span class="cost-amt${cls}">${intToStringRound(required)}</span>${icon} ${localizedLabel}`;
     },
 
     costToParts: function(cost) {
@@ -541,7 +542,7 @@ var resortData = {
         if (parts.length === 0) {
             return "Ready for Weave";
         }
-        return `Collected [${parts.join(", ")}]`;
+        return `已收集 [${parts.join("、")}]`;
     },
 
     upgradeUsesWeaving: function(upgradeDef) {
@@ -696,6 +697,11 @@ var resortData = {
             const info = upgradeDef.extraInfo();
             if (info) {
                 parts.push(info);
+            }
+        }
+        if (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate) {
+            for (let pi = 0; pi < parts.length; pi++) {
+                parts[pi] = window.__hotSpringsZh.translate(parts[pi]);
             }
         }
         return parts.join(" | ");

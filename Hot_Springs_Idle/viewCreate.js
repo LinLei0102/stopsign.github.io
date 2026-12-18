@@ -1879,7 +1879,7 @@ let createView = {
             }
             let guestRows = "";
             for (let gi = 0; gi < 10; gi++) {
-                guestRows += `<div id="guestRow_${gi}" class="guest-list-row" style="display:none">The <b id="guestRow_${gi}_type"></b> is doing <b id="guestRow_${gi}_state"></b> for the next <b id="guestRow_${gi}_time"></b>. <span id="guestRow_${gi}_rest_text"></span><b id="guestRow_${gi}_restfulness"></b> <span id="guestRow_${gi}_rest_end"></span>.</div>`;
+                guestRows += `<div id="guestRow_${gi}" class="guest-list-row" style="display:none"><b id="guestRow_${gi}_type"></b>正在<b id="guestRow_${gi}_state"></b>，还需 <b id="guestRow_${gi}_time"></b>。<span id="guestRow_${gi}_rest_text"></span><b id="guestRow_${gi}_restfulness"></b><span id="guestRow_${gi}_rest_end"></span></div>`;
             }
             guestRoot.innerHTML = `
                 <div id="guestItinerarySection" class="guest-itinerary-section" style="display:none">
