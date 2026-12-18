@@ -1,2 +1,0 @@
-//localStorage[saveName]
-let onLoadData =''
