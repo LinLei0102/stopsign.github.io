@@ -542,7 +542,8 @@ var resortData = {
         if (parts.length === 0) {
             return "Ready for Weave";
         }
-        return `已收集 [${parts.join("、")}]`;
+        const zh = !!(typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled());
+        return zh ? `已收集 [${parts.join("、")}]` : `Collected [${parts.join(", ")}]`;
     },
 
     upgradeUsesWeaving: function(upgradeDef) {

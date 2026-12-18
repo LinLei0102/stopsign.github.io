@@ -3239,6 +3239,7 @@ let view = {
         if (!rh) {
             return "";
         }
+        const zh = !!(typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled());
         const translateUi = (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate)
             ? window.__hotSpringsZh.translate
             : function(text) { return text; };
@@ -3248,39 +3249,27 @@ let view = {
             const unlockKey = engine.parseBuildingJobKey(jobKey);
             if (unlockKey) {
                 const site = rh.constructionSites && rh.constructionSites[unlockKey];
-                if (!site || site.status !== "building") {
-                    continue;
-                }
+                if (!site || site.status !== "building") continue;
                 const def = resortData.foxDenUnlockGetDef(unlockKey);
-                let name = "正在建造" + translateUi(String((def && def.label) || unlockKey));
-                if (site.paused) {
-                    name += "（已暂停）";
-                }
+                let name = (zh ? "正在建造" : "Building ") + translateUi(String((def && def.label) || unlockKey));
+                if (site.paused) name += zh ? "（已暂停）" : " (paused)";
                 lines.push(name);
                 continue;
             }
             const job = rh.upgradeGatherJobs && rh.upgradeGatherJobs[jobKey];
-            if (!job || job.status !== "gathering") {
-                continue;
-            }
+            if (!job || job.status !== "gathering") continue;
             const parsed = engine.parseUpgradeGatherJobKey(jobKey);
             const up = parsed ? engine.getUpgradeDef(parsed.scopeKey, parsed.upgradeKey) : null;
             const upgradeName = translateUi(String((up && (up.name || up.label)) || jobKey));
             const buildingName = parsed ? translateUi(String(resortData.getScopeDisplayName(parsed.scopeKey))) : "";
-            let name = buildingName ? buildingName + "：" + upgradeName : upgradeName;
-            if (job.paused) {
-                name += "（已暂停）";
-            }
+            let name = buildingName ? (zh ? buildingName + "：" + upgradeName : upgradeName + " in " + buildingName) : upgradeName;
+            if (job.paused) name += zh ? "（已暂停）" : " (paused)";
             lines.push(name);
         }
-        if (!lines.length) {
-            return "";
-        }
+        if (!lines.length) return "";
         const numbered = [];
-        for (let n = 0; n < lines.length; n++) {
-            numbered.push((n + 1) + ". " + lines[n]);
-        }
-        return "狐穴队列<br>" + numbered.join("<br>");
+        for (let n = 0; n < lines.length; n++) numbered.push((n + 1) + ". " + lines[n]);
+        return (zh ? "狐穴队列<br>" : "Fox Den Queue<br>") + numbered.join("<br>");
     },
     showFoxDenQueueTip: function() {
         const tip = viewData.cached.foxDenQueueTip || document.getElementById("foxDenQueueTip");
@@ -4028,6 +4017,7 @@ let view = {
                 viewData.guestLogSnapshots[gli] = { row: viewData.cached[`guestLogRow_${gli}`], text: viewData.cached[`guestLogRow_${gli}_text`], snap: null };
             }
         }
+        const zh = !!(typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled());
         const translateUi = (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate) ? window.__hotSpringsZh.translate : function(text) { return text; };
         const beadIcon = resortData.resourceIconHtml("starBeads");
         for (let gli = 0; gli < 5; gli++) {
@@ -4040,22 +4030,32 @@ let view = {
                 continue;
             }
             if (rowRef.row.style.display === "none") rowRef.row.style.display = "";
-            const guestLabel = translateUi(String(entry.type || "wanderer"));
-            let nextSnap;
-            if (entry.isRepeat) {
-                nextSnap = `<b>${entry.room}号客房</b>的${guestLabel}觉得自己还没准备好离开，于是重新开始了访问。`;
+            let nextSnap = "";
+            let useIconReplacement = false;
+            if (zh) {
+                const guestLabel = translateUi(String(entry.type || "wanderer"));
+                if (entry.isRepeat) {
+                    nextSnap = `<b>${entry.room}号客房</b>的${guestLabel}觉得自己还没准备好离开，于是重新开始了访问。`;
+                } else {
+                    const beads = intToStringRound(entry.starBeads || 0);
+                    const seconds = Math.max(0, Math.round(entry.staySeconds || 0));
+                    nextSnap = `一位${guestLabel}在<b>${entry.room}号客房</b>休息了 ${seconds} 秒，离开时因休息得好而赠送了 ${beads} 枚 ${beadIcon} 星珠。`;
+                    const used = [];
+                    if (entry.usedSoap) used.push("肥皂");
+                    if (entry.usedTowel) used.push("毛巾");
+                    if (used.length) nextSnap += ` 他还用了${used.join("和")}。`;
+                    if (entry.ateNoodles) nextSnap += " 他还吃了面。";
+                }
             } else {
-                const beads = intToStringRound(entry.starBeads || 0);
-                const seconds = Math.max(0, Math.round(entry.staySeconds || 0));
-                nextSnap = `一位${guestLabel}在<b>${entry.room}号客房</b>休息了 ${seconds} 秒，离开时因休息得好而赠送了 ${beads} 枚 ${beadIcon} 星珠。`;
-                const used = [];
-                if (entry.usedSoap) used.push("肥皂");
-                if (entry.usedTowel) used.push("毛巾");
-                if (used.length) nextSnap += ` 他还用了${used.join("和")}。`;
-                if (entry.ateNoodles) nextSnap += " 他还吃了面。";
+                const guestType = entry.type || "wanderer";
+                nextSnap = entry.isRepeat
+                    ? `A ${guestType} at Room ${entry.room}`
+                    : `A ${guestType} stayed at Room ${entry.room} and left after ${entry.staySeconds} seconds, giving ${entry.starBeads} star beads for resting well.`;
+                if (entry.extraText) nextSnap += entry.extraText;
+                useIconReplacement = true;
             }
             if (rowRef.snap !== nextSnap) {
-                if (rowRef.text) rowRef.text.innerHTML = nextSnap;
+                if (rowRef.text) rowRef.text.innerHTML = useIconReplacement ? resortData.insertResourceIcons(nextSnap) : nextSnap;
                 rowRef.snap = nextSnap;
             }
         }
@@ -4094,14 +4094,12 @@ let view = {
     },
     updateGuestsList: function() {
         const guests = (data.progress.base && data.progress.base.inn && data.progress.base.inn.guests) || [];
-        const phrases = [
-            "他们休息了一会儿，舒适度提升了 ",
-            "他们直面了恐惧，放下了 ",
-            "他们学会接纳错误，释怀了 ",
-            "他们放下了遗憾，舒缓了 "
-        ];
-        const endings = [" 点疲惫。", " 点不安。", " 点自责。", " 点烦恼。"];
+        const zh = !!(typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled());
         const translateUi = (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate) ? window.__hotSpringsZh.translate : function(text) { return text; };
+        const phrases = zh ? [
+            "他们休息了一会儿，舒适度提升了 ", "他们直面了恐惧，放下了 ", "他们学会接纳错误，释怀了 ", "他们放下了遗憾，舒缓了 "
+        ] : ["They have rested", "They have confronted", "They have found peace with", "They have let go of"];
+        const endings = zh ? [" 点疲惫。", " 点不安。", " 点自责。", " 点烦恼。"] : ["of their cares away", "of their fears", "of their mistakes", "of their regrets"];
         const guestRowByGuestId = viewData.guestRowByGuestId;
         const guestRowFreeSlots = viewData.guestRowFreeSlots;
         if (!viewData.guestRowSnapshots.length) {
@@ -4136,10 +4134,10 @@ let view = {
             if (rowRef.row.style.display === "none") rowRef.row.style.display = "";
             const ix = guest.restTextIndex % phrases.length;
             const nextSnap = {
-                type: translateUi(String(guest.type || "wanderer")),
+                type: zh ? translateUi(String(guest.type || "wanderer")) : guest.type,
                 state: engine.getGuestItineraryStepLabel(guest.itineraryStep || "settleIn"),
-                time: `${Math.ceil(Math.max(0, guest.timeToNext || 0))} 秒`,
-                restText: phrases[ix],
+                time: `${Math.ceil(Math.max(0, guest.timeToNext || 0))}${zh ? " 秒" : "s"}`,
+                restText: zh ? phrases[ix] : phrases[ix] + " ",
                 restfulness: round1(guest.restfulness || 0),
                 restEnd: endings[ix]
             };

@@ -5038,11 +5038,12 @@ let engine = {
         return 0;
     },
     getGuestItineraryStepLabel: function(stepKey) {
-        if (stepKey === "settleIn") return "安顿入住";
-        if (stepKey === "watchWaterSpirits") return "观看水灵嬉戏";
-        if (stepKey === "soakHotSprings") return "泡热水澡";
-        if (stepKey === "eatNoodles") return "吃面";
-        if (stepKey === "rest") return "休息";
+        const zh = !!(typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled());
+        if (stepKey === "settleIn") return zh ? "安顿入住" : "Settle in";
+        if (stepKey === "watchWaterSpirits") return zh ? "观看水灵嬉戏" : "Watch Water Spirits Play";
+        if (stepKey === "soakHotSprings") return zh ? "泡热水澡" : "Soak in Hot Bath";
+        if (stepKey === "eatNoodles") return zh ? "吃面" : "Eat Noodles";
+        if (stepKey === "rest") return zh ? "休息" : "Rest";
         return stepKey || "";
     },
     getGuestItineraryPanelLines: function() {
@@ -7081,16 +7082,22 @@ let engine = {
         return String(raw == null ? "" : raw).replace(/[^a-zA-Z0-9]/g, "").slice(0, 24);
     },
     getSpiritDefaultName: function(spirit) {
+        const zh = !!(typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled());
         if (!spirit) {
-            return "精灵";
+            return zh ? "精灵" : "Spirit";
         }
         const kind = spirit.kind || "earth";
+        if (!zh) {
+            const kindLabel = kind.charAt(0).toUpperCase() + kind.slice(1);
+            return kindLabel + " Spirit #" + spirit.id;
+        }
         const kindLabels = { earth: "土灵", water: "水灵", fire: "火灵", plant: "木灵" };
         return (kindLabels[kind] || "精灵") + " #" + spirit.id;
     },
     getSpiritDisplayName: function(spirit) {
+        const zh = !!(typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled());
         if (!spirit) {
-            return "精灵";
+            return zh ? "精灵" : "Spirit";
         }
         const custom = engine.sanitizeSpiritName(spirit.name);
         if (custom) {

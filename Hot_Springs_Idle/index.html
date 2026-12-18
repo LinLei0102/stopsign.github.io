@@ -447,6 +447,11 @@
             <div id="tabPane_automation" class="tab-pane" style="display:none"></div>
             <div id="tabPane_options" class="tab-pane">
                 <div class="pane-title">Options</div>
+                <div class="options-row" id="languageOptionsRow">
+                    <span>语言 / Language:</span>
+                    <label><input type="radio" id="uiLanguageZh" name="uiLanguage" value="zh-CN" onchange="setUiLanguage(this.value)"> 简体中文</label>
+                    <label><input type="radio" id="uiLanguageEn" name="uiLanguage" value="en" onchange="setUiLanguage(this.value)"> English</label>
+                </div>
                 <div class="options-row"><button type="button" id="changelogButton" class="tab-button" onclick="changelog.open()">Changelog</button></div>
                 <div class="options-row"><a class="options-discord-link" href="https://discord.gg/EmRuWPp" target="_blank" rel="noopener noreferrer">Come discuss the game at Stop_Sign's Discord!</a></div>
                 <div id="levelingPlayStats" class="options-row leveling-play-stats muted-text"><span id="playTimeThisLabel">Time played: </span><span id="playTimeClock">0:00:00</span><div id="playTimeTotalRow" style="display:none">Time played (total): <span id="playTimeTotalClock">0:00:00</span></div></div>
