@@ -518,6 +518,7 @@ let view = {
         }
     },
     updateLevelingTab: function() {
+        const zhStat = !!(typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled());
         const ls = data.battle.levelState;
         const plannedGrowthUnlocked = bonfire.isPlannedGrowthUnlocked();
         const classDef = initialize.getCurrentClassDef();
@@ -532,7 +533,7 @@ let view = {
         view.updateVal("levelingAssignButtons", plannedGrowthUnlocked ? "" : "none", "style.display");
         view.updateVal("attributePlanTitle", plannedGrowthUnlocked ? "" : "none", "style.display");
         view.updateVal("attributePlanList", plannedGrowthUnlocked ? "" : "none", "style.display");
-        view.updateVal("attributePlanHighest", `Highest Achieved: ${data.progress.highestLevelReached || 0}, Plan Until: ${engine.getPlanLevelCap()}`);
+        view.updateVal("attributePlanHighest", zhStat ? "已达最高等级：" + (data.progress.highestLevelReached || 0) + "，规划至：" + engine.getPlanLevelCap() : "Highest Achieved: " + (data.progress.highestLevelReached || 0) + ", Plan Until: " + engine.getPlanLevelCap());
         view.updateVal("attributePlanPending", engine.hasPendingAttributePlanChanges() ? "" : "none", "style.display");
         const shockEffUi = skills.getSkillEffect("shockValue");
         const windfallEffUi = skills.getSkillEffect("windfallSwagger");
@@ -554,20 +555,24 @@ let view = {
         }
         view.updateVal("strText", strDisplay, "textContent", 1);
         view.updateVal("conText", conDisplay, "textContent", 1);
-        let strStatTip = "Brutality - +10% damage per point.<br>Damage is always rounded up.";
+        let strStatTip = zhStat ? "蛮力 - 每点使伤害 +10%。<br>伤害始终向上取整。" : "Brutality - +10% damage per point.<br>Damage is always rounded up.";
         if (skills.isSkillEquipped("savageLessons")) {
-            strStatTip += `<br>Savage Lessons: +${savageLessonsEffUi.bonusStr || 0} Bru from skill levels`;
+            const bStr = savageLessonsEffUi.bonusStr || 0;
+            strStatTip += zhStat ? "<br>野蛮教训：技能等级提供 +" + bStr + " 点蛮力" : "<br>Savage Lessons: +" + bStr + " Bru from skill levels";
         }
         if (skills.isSkillEquipped("shockValue")) {
-            strStatTip += `<br>Shock Value: +${shockEffUi.bonusStr || 0} Bru from skill level`;
+            const bStr = shockEffUi.bonusStr || 0;
+            strStatTip += zhStat ? "<br>冲击力：技能等级提供 +" + bStr + " 点蛮力" : "<br>Shock Value: +" + bStr + " Bru from skill level";
         }
         view.updateVal("strStatTip", strStatTip, "innerHTML");
-        let conStatTip = "Confidence - +10% max Audacity per point. +10% healing per point. +5% Clout gain per point.";
+        let conStatTip = zhStat ? "自信 - 每点使最大胆魄 +10%。每点使治疗效果 +10%。每点使威势获取 +5%。" : "Confidence - +10% max Audacity per point. +10% healing per point. +5% Clout gain per point.";
         if (skills.isSkillEquipped("adaptation")) {
-            conStatTip += `<br>Adaptation: +${adaptationEffUi.bonusCon || 0} Con from skill levels`;
+            const bCon = adaptationEffUi.bonusCon || 0;
+            conStatTip += zhStat ? "<br>适应：技能等级提供 +" + bCon + " 点自信" : "<br>Adaptation: +" + bCon + " Con from skill levels";
         }
         if (skills.isSkillEquipped("windfallSwagger")) {
-            conStatTip += `<br>Windfall Swagger: +${windfallEffUi.bonusCon || 0} Con from skill level`;
+            const bCon = windfallEffUi.bonusCon || 0;
+            conStatTip += zhStat ? "<br>意外之财的炫耀：技能等级提供 +" + bCon + " 点自信" : "<br>Windfall Swagger: +" + bCon + " Con from skill level";
         }
         view.updateVal("conStatTip", conStatTip, "innerHTML");
         const chaPts = ls.levelSpd || 0;
@@ -575,20 +580,27 @@ let view = {
         const chaCoinFactor = 1 + chaPts * 0.05;
         const chaWaveFactor = engine.getCharismaWaveFactor(chaPts);
         const cloutGainPct = (conDisplay + chaPts) * 5;
-        view.updateVal("chaStatTip", `Charisma - enemies move 5% faster towards you per point.<br>+5% coins per point, multiplied with other coin bonuses.<br>+5% Clout gain per point.<br>Each point leaves 95% of the remaining time until a wave, and 95% of the spacing inside a wave.<br>Current: enemies +${chaPts * 5}% speed, coins x${roundNearestDecimals(chaCoinFactor, 2)}, Clout gain +${cloutGainPct}% (with Confidence), waves x${roundNearestDecimals(chaWaveFactor, 2)}.`, "innerHTML");
+        const chaCoinShown = roundNearestDecimals(chaCoinFactor, 2);
+        const chaWaveShown = roundNearestDecimals(chaWaveFactor, 2);
+        const chaTip = zhStat
+            ? "魅力 - 每点令敌人朝你移动的速度加快 5%。<br>每点使金币 +5%，与其他金币加成相乘。<br>每点使威势获取 +5%。<br>每点使距离下一波的剩余时间降为 95%，并使波内敌人的间隔降为 95%。<br>当前：敌人速度 +" + (chaPts * 5) + "%，金币 ×" + chaCoinShown + "，威势获取 +" + cloutGainPct + "%（含自信），波次 ×" + chaWaveShown + "。"
+            : "Charisma - enemies move 5% faster towards you per point.<br>+5% coins per point, multiplied with other coin bonuses.<br>+5% Clout gain per point.<br>Each point leaves 95% of the remaining time until a wave, and 95% of the spacing inside a wave.<br>Current: enemies +" + (chaPts * 5) + "% speed, coins x" + chaCoinShown + ", Clout gain +" + cloutGainPct + "% (with Confidence), waves x" + chaWaveShown + ".";
+        view.updateVal("chaStatTip", chaTip, "innerHTML");
         view.updateVal("soulText", engine.getCloneSoulLevel(), "textContent", 1);
         const soulLv = engine.getCloneSoulLevel();
         const ringSoul = resortHelper.getMarketAnchoringRingBought();
-        let soulStatTip = `Soul - +3% skill exp per level (additive) and +10% character exp per level (additive).<br>Anchoring Ring: +${ringSoul} Soul.`;
+        let soulStatTip = zhStat
+            ? "灵魂 - 每级使技能经验 +3%（加算），并使角色经验 +10%（加算）。<br>锚定环：+" + ringSoul + " 点灵魂。"
+            : "Soul - +3% skill exp per level (additive) and +10% character exp per level (additive).<br>Anchoring Ring: +" + ringSoul + " Soul.";
         if (skills.isSkillEquipped("soulSearching")) {
             const soulSearchingSoul = skills.getSkillEffect("soulSearching").bonusSoul || 0;
-            soulStatTip += `<br>Soul Searching: +${soulSearchingSoul} Soul from skill levels`;
+            soulStatTip += zhStat ? "<br>灵魂拷问：技能等级提供 +" + soulSearchingSoul + " 点灵魂" : "<br>Soul Searching: +" + soulSearchingSoul + " Soul from skill levels";
         }
         if (skills.isSkillEquipped("vicarious")) {
             const vicariousSoul = skills.getSkillEffect("vicarious").bonusSoul || 0;
-            soulStatTip += `<br>Vicarious: +${vicariousSoul} Soul from skill level`;
+            soulStatTip += zhStat ? "<br>代入感：技能等级提供 +" + vicariousSoul + " 点灵魂" : "<br>Vicarious: +" + vicariousSoul + " Soul from skill level";
         }
-        soulStatTip += `<br>Current: +${soulLv * 3}% skill exp, +${soulLv * 10}% character exp.`;
+        soulStatTip += zhStat ? "<br>当前：技能经验 +" + (soulLv * 3) + "%，角色经验 +" + (soulLv * 10) + "%。" : "<br>Current: +" + (soulLv * 3) + "% skill exp, +" + (soulLv * 10) + "% character exp.";
         view.updateVal("soulStatTip", soulStatTip, "innerHTML");
         view.renderAttributePlanList();
         if (typeof createView !== "undefined" && createView.refreshInfoButtonPanel) {
