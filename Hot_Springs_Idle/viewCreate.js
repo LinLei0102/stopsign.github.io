@@ -336,26 +336,34 @@ let createView = {
         if (!resortHelper.isSpiritTrainingSpotBought() || !engine.getSpiritTrainingCardEffects) {
             return "";
         }
+        const zh = !!(typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled());
         const spirit = engine.getSpiritAtLocation("spiritTraining", 0);
         const trainFx = engine.getSpiritTrainingCardEffects(spirit);
         const cost = roundNearestDecimals(trainFx.cost, 2);
         const duration = roundNearestDecimals(trainFx.durationMs / 1000, 2);
         const exp = roundNearestDecimals(trainFx.exp, 2);
         const training = roundNearestDecimals(trainFx.training, 2);
-        let trainingClause = `+${training} training`;
-        let costClause = `${cost} Hidden Spring mana`;
+        let trainingClause = "+" + training + " training";
+        let costClause = cost + " Hidden Spring mana";
+        let trainingClauseZh = "+" + training + " 点训练值";
+        let costClauseZh = cost + " 点隐秘温泉法力";
         if (resortHelper.isWaterfallTrainingBought()) {
-            trainingClause = spirit
-                ? `+${training} training (spirit level / 10, plus card bonuses)`
-                : "spirit level / 10 training, plus card bonuses";
-            costClause = spirit
-                ? `${cost} Hidden Spring mana (x(1 + spirit level / 20))`
-                : "Hidden Spring mana multiplied by (1 + spirit level / 20)";
+            if (zh) {
+                trainingClauseZh = spirit ? "+" + training + " 点训练值（精灵等级 / 10，再加卡牌加成）" : "精灵等级 / 10 的训练值，再加卡牌加成";
+                costClauseZh = spirit ? cost + " 点隐秘温泉法力（×(1 + 精灵等级 / 20)）" : "隐秘温泉法力 ×(1 + 精灵等级 / 20)";
+            } else {
+                trainingClause = spirit ? "+" + training + " training (spirit level / 10, plus card bonuses)" : "spirit level / 10 training, plus card bonuses";
+                costClause = spirit ? cost + " Hidden Spring mana (x(1 + spirit level / 20))" : "Hidden Spring mana multiplied by (1 + spirit level / 20)";
+            }
         }
         if (spirit && spirit.highestTraining !== undefined && spirit.highestTraining !== null && (spirit.training || 0) < spirit.highestTraining) {
-            trainingClause += `, x2 until ${round1Fixed(spirit.highestTraining)}`;
+            if (zh) trainingClauseZh += "，在达到 " + round1Fixed(spirit.highestTraining) + " 前 ×2";
+            else trainingClause += ", x2 until " + round1Fixed(spirit.highestTraining);
         }
-        return `<p>At the Spirit Training Spot, a spirit trains when the Hidden Spring has at least ${cost} mana. Training lasts ${duration}s, then spends ${costClause} to grant ${exp} exp and ${trainingClause}. Effects use Spirit Power plus Spirit Training, up to an equal amount of Spirit Training. Training stored above Spirit Power does nothing until Spirit Power catches up.</p>`;
+        if (zh) {
+            return "<p>在精灵训练点，只要隐秘温泉至少有 " + cost + " 法力，精灵就会开始训练。训练持续 " + duration + " 秒，随后消耗 " + costClauseZh + "，获得 " + exp + " 点经验和 " + trainingClauseZh + "。效果计算使用“精灵之力 + 精灵训练”，但精灵训练最多只能达到与精灵之力相等的数值。超过精灵之力的已储存训练值，在精灵之力追上之前不会生效。</p>";
+        }
+        return "<p>At the Spirit Training Spot, a spirit trains when the Hidden Spring has at least " + cost + " mana. Training lasts " + duration + "s, then spends " + costClause + " to grant " + exp + " exp and " + trainingClause + ". Effects use Spirit Power plus Spirit Training, up to an equal amount of Spirit Training. Training stored above Spirit Power does nothing until Spirit Power catches up.</p>";
     },
     createBuildingInfoButtons: function() {
         createView.createInfoButton(
@@ -710,31 +718,59 @@ let createView = {
         createView.createInfoButton(
             "resortInfo_spirit",
             function() {
+                const zh = !!(typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled());
                 const spirit = engine.getSpiritById(data.progress.selectedSpiritId);
                 const kind = spirit ? (spirit.kind || "earth") : "";
-                let html = "<p>Exp to the next level is multiplied by 1.8.</p>";
+                const sortStone = engine.isTeachSpiritsToSortStoneBought();
+                let html = zh ? "<p>升级所需的经验值乘以1.8。</p>" : "<p>Exp to the next level is multiplied by 1.8.</p>";
                 if (kind === "earth") {
-                    const minedResources = engine.isTeachSpiritsToSortStoneBought() ? "dirt, stone, ore, or limestone" : "dirt, stone, or ore";
-                    const carriedResources = engine.isTeachSpiritsToSortStoneBought() ? "stone, ore, or limestone" : "stone or ore";
-                    html += "<p>At the Mine, an earth spirit digs with effective spirit power: Spirit Power plus Spirit Training, up to as much training as power. Mineshaft Beams add 20% dig power each. Clearing a block grants " + minedResources + ". Digging does not grant exp. After the grid is clear, the spirits play in the dirt. Every 5 seconds, dirt equal to their total level is removed and that amount is split as exp among the earth spirits assigned there.</p>";
-                    let pebbleInfo = "<p>At the Hidden Spring, an earth spirit sends pebbles down the path. Each pebble carries floor(√effective spirit power) " + carriedResources + ", plus 20% per Pebble Pay, rounded up.";
-                    if (resortHelper.getEchoedShelvingBought() > 0) {
-                        const shelvingMult = round2(Math.pow(1.25, resortHelper.getEchoedShelvingBought()));
-                        pebbleInfo += ` Stone that arrives at the Stone Pile is then multiplied by x${shelvingMult} (x1.25 per Echoed Shelving), rounded up. Ore arrives at the Atelier and is not multiplied.`;
+                    if (zh) {
+                        const minedResources = sortStone ? "泥土、石头、矿石或石灰石" : "泥土、石头或矿石";
+                        const carriedResources = sortStone ? "石头、矿石或石灰石" : "石头或矿石";
+                        html += "<p>在矿洞中，土灵会使用有效精灵之力进行挖掘：有效精灵之力 = 精灵之力 + 精灵训练，且训练值最多可等于精灵之力。每级矿洞横梁使挖掘力 +20%。清除一个方块会获得" + minedResources + "。挖掘本身不提供经验。网格清除后，精灵会在泥土中玩耍。每5秒会消耗等同于它们总等级的泥土，并将其作为经验分配给指派到该处的土灵。</p>";
+                        let pebbleInfo = "<p>在隐秘温泉，土灵会将鹅卵石沿小径送下。每颗鹅卵石携带 floor(√有效精灵之力) 份" + carriedResources + "，每购买一级“鹅卵石报酬”再增加20%，向上取整。";
+                        if (resortHelper.getEchoedShelvingBought() > 0) {
+                            const shelvingMult = round2(Math.pow(1.25, resortHelper.getEchoedShelvingBought()));
+                            pebbleInfo += " 抵达石堆的石头随后乘以 ×" + shelvingMult + "（每级回响架子 ×1.25），向上取整。矿石直接送到工坊，不参与该倍增。";
+                        } else {
+                            pebbleInfo += " 石头会抵达石堆，矿石会抵达工坊。";
+                        }
+                        pebbleInfo += "</p>";
+                        html += pebbleInfo;
                     } else {
-                        pebbleInfo += " Stone arrives at the Stone Pile. Ore arrives at the Atelier.";
+                        const minedResources = sortStone ? "dirt, stone, ore, or limestone" : "dirt, stone, or ore";
+                        const carriedResources = sortStone ? "stone, ore, or limestone" : "stone or ore";
+                        html += "<p>At the Mine, an earth spirit digs with effective spirit power: Spirit Power plus Spirit Training, up to as much training as power. Mineshaft Beams add 20% dig power each. Clearing a block grants " + minedResources + ". Digging does not grant exp. After the grid is clear, the spirits play in the dirt. Every 5 seconds, dirt equal to their total level is removed and that amount is split as exp among the earth spirits assigned there.</p>";
+                        let pebbleInfo = "<p>At the Hidden Spring, an earth spirit sends pebbles down the path. Each pebble carries floor(√effective spirit power) " + carriedResources + ", plus 20% per Pebble Pay, rounded up.";
+                        if (resortHelper.getEchoedShelvingBought() > 0) {
+                            const shelvingMult = round2(Math.pow(1.25, resortHelper.getEchoedShelvingBought()));
+                            pebbleInfo += " Stone that arrives at the Stone Pile is then multiplied by x" + shelvingMult + " (x1.25 per Echoed Shelving), rounded up. Ore arrives at the Atelier and is not multiplied.";
+                        } else {
+                            pebbleInfo += " Stone arrives at the Stone Pile. Ore arrives at the Atelier.";
+                        }
+                        pebbleInfo += "</p>";
+                        html += pebbleInfo;
                     }
-                    pebbleInfo += "</p>";
-                    html += pebbleInfo;
                 } else if (kind === "water") {
-                    html += "<p>At the Hidden Spring, a water spirit forms a droplet and sends it down the path. The delivered volume is granted as exp. The water joins the Cistern, and heat above 100C becomes essence.</p>";
-                    html += "<p>At the Pond, a water spirit gains √(stored water) / 50 exp per second while the pond has water. Those levels set the Tatami Inn's Watch Water Spirits step, in seconds, equal to the total level of water spirits assigned there.</p>";
+                    if (zh) {
+                        html += "<p>在隐秘温泉，水灵会形成水滴并沿小径送下。送达的水量会作为经验给予。水会汇入蓄水池，高于100℃的热量会转化为精华。</p>";
+                        html += "<p>在池塘，只要池塘中有水，水灵每秒获得 √(储存水量) / 50 的经验。这些等级决定客人在榻榻米客栈“观看水灵嬉戏”环节的持续秒数，等于指派到池塘的水灵总等级。</p>";
+                    } else {
+                        html += "<p>At the Hidden Spring, a water spirit forms a droplet and sends it down the path. The delivered volume is granted as exp. The water joins the Cistern, and heat above 100C becomes essence.</p>";
+                        html += "<p>At the Pond, a water spirit gains √(stored water) / 50 exp per second while the pond has water. Those levels set the Tatami Inn's Watch Water Spirits step, in seconds, equal to the total level of water spirits assigned there.</p>";
+                    }
                 } else if (kind === "fire") {
-                    html += "<p>At the Bonfire, a fire spirit gains √(excess heat / 10) / 10 exp per second. Excess heat is bonfire heat minus the power of fire spirits assigned there.</p>";
-                    html += "<p>At the Atelier, every 60 seconds a fire spirit smelts floor(√effective power) ore into bars. After Larger Forge, the batch is ceil(√effective power × (1 + 0.5 per Larger Forge)). Exp equals bars smelted times 3.</p>";
-                    html += "<p>On a fire launcher, a fire spirit restores embers from effective spirit power and fires when a droplet is in range. The Long-Range Launcher grants 0.5 exp per hit. Other launchers grant exp per hit equal to heat per strike divided by 5.</p>";
+                    if (zh) {
+                        html += "<p>在篝火处，火灵每秒获得 √(多余热量 / 10) / 10 的经验。多余热量 = 篝火热量 − 指派到该处的火灵之力。</p>";
+                        html += "<p>在工坊，火灵每60秒将 floor(√有效之力) 份矿石熔炼成金属锭。解锁“更大的锻造炉”后，每批数量为 ceil(√有效之力 × (1 + 0.5 × 更大的锻造炉等级))。经验等于熔炼出的金属锭数 ×3。</p>";
+                        html += "<p>在火焰发射器上，火灵会以有效精灵之力恢复余烬，并在射程内出现水滴时发射。远程发射器每次命中给予0.5经验；其他发射器每次命中给予的经验等于每次打击热量 ÷5。</p>";
+                    } else {
+                        html += "<p>At the Bonfire, a fire spirit gains √(excess heat / 10) / 10 exp per second. Excess heat is bonfire heat minus the power of fire spirits assigned there.</p>";
+                        html += "<p>At the Atelier, every 60 seconds a fire spirit smelts floor(√effective power) ore into bars. After Larger Forge, the batch is ceil(√effective power × (1 + 0.5 per Larger Forge)). Exp equals bars smelted times 3.</p>";
+                        html += "<p>On a fire launcher, a fire spirit restores embers from effective spirit power and fires when a droplet is in range. The Long-Range Launcher grants 0.5 exp per hit. Other launchers grant exp per hit equal to heat per strike divided by 5.</p>";
+                    }
                 } else if (kind === "plant") {
-                    html += "<p>At the Bamboo Forest, a plant spirit adds its effective spirit power to that stalk's base chips, and gains 1 exp each time a bamboo chip regrows in that column, or 0.25 exp for a hardwood chip.</p>";
+                    html += zh ? "<p>在竹林，木灵会将其有效精灵之力加到所在竹竿的基础竹片上；每当该列的竹片再生时获得1点经验，若再生的是硬木片则获得0.25点经验。</p>" : "<p>At the Bamboo Forest, a plant spirit adds its effective spirit power to that stalk's base chips, and gains 1 exp each time a bamboo chip regrows in that column, or 0.25 exp for a hardwood chip.</p>";
                 }
                 html += createView.spiritTrainingInfoHtml();
                 return html;
@@ -742,19 +778,13 @@ let createView = {
             100,
             function() {
                 const spirit = engine.getSpiritById(data.progress.selectedSpiritId);
-                if (!spirit) {
-                    return ["none"];
-                }
+                if (!spirit) return ["none"];
                 const keys = [spirit.kind || "earth"];
-                if (resortHelper.isSpiritTrainingSpotBought()) {
-                    keys.push("training");
-                }
-                if (engine.isTeachSpiritsToSortStoneBought()) {
-                    keys.push("limestone");
-                }
+                if (resortHelper.isSpiritTrainingSpotBought()) keys.push("training");
+                if (engine.isTeachSpiritsToSortStoneBought()) keys.push("limestone");
                 return keys;
             }
-        );
+        );;
         createView.createInfoButton(
             "tabPane_leveling",
             function() {
