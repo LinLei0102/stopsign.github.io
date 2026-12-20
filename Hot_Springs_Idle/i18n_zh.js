@@ -752,6 +752,9 @@
         }
         if (node.nodeType !== 1 && node.nodeType !== 9 && node.nodeType !== 11) return;
         if (node.nodeType === 1) {
+            var p = node.parentNode;
+            if (p && p.nodeType === 1 && hasResourceIconChild(p) && translateResourceIconBlock(p)) return;
+            if (p && p.nodeType === 1 && hasSkillBuffTip(p) && translateSkillBuffBlock(p)) return;
             if (hasResourceIconChild(node) && translateResourceIconBlock(node)) return;
             if (hasSkillBuffTip(node) && translateSkillBuffBlock(node)) return;
             if (SKIP_TAGS[String(node.tagName || "").toUpperCase()]) return;
