@@ -605,11 +605,79 @@
     }
     function translateTextNode(node) { if (!node || !node.nodeValue) return; var next = translateString(node.nodeValue); if (next !== node.nodeValue) node.nodeValue = next; }
     function translateAttr(el, name) { if (!el || !el.getAttribute) return; var val = el.getAttribute(name); if (!val) return; var next = translateString(val); if (next !== val) el.setAttribute(name, next); }
+    function hasSkillBuffTip(el) {
+        if (!el || el.nodeType !== 1) return false;
+        var c = el.firstChild;
+        while (c) {
+            if (c.nodeType === 1 && c.className && (" " + String(c.className).replace(/[\s\u00a0]+/g, " ") + " ").indexOf(" skill-buff-tip ") !== -1) return true;
+            c = c.nextSibling;
+        }
+        return false;
+    }
+    function escHtmlText(s) {
+        return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    /* skills.wrapBuffNamesInHtml() splits a description into text nodes plus .skill-buff-tip spans,
+       so the whole sentence can no longer match DICT/RULES. Rebuild the sentence, translate it as a
+       whole, then re-wrap the translated buff names with their translated hover descriptions. */
+    function translateSkillBuffBlock(block) {
+        if (!block || block.nodeType !== 1 || !hasSkillBuffTip(block)) return false;
+        var raw = "", spans = [];
+        var c = block.firstChild;
+        while (c) {
+            if (c.nodeType === 3) {
+                raw += c.nodeValue;
+            } else if (c.nodeType === 1 && c.className && (" " + String(c.className).replace(/[\s\u00a0]+/g, " ") + " ").indexOf(" skill-buff-tip ") !== -1) {
+                var strongEl = c.getElementsByTagName ? c.getElementsByTagName("strong")[0] : null;
+                var en = strongEl ? String(strongEl.textContent || "").replace(/[\s\u00a0]+/g, " ").trim() : "";
+                if (!en || HAS_CJK.test(en) || !/^[A-Za-z ]+$/.test(en)) return false;
+                var zh = translateSingle(en);
+                if (!zh || zh === en || !HAS_CJK.test(zh)) return false;
+                var descEl = c.getElementsByTagName ? c.getElementsByTagName("div")[0] : null;
+                if (!descEl) descEl = c.querySelector ? c.querySelector(".showthis") : null;
+                var desc = descEl ? String(descEl.textContent || "") : "";
+                var zhDesc = desc ? translateString(desc) : "";
+                spans.push({ en: en, zh: zh, desc: zhDesc, cls: String(c.className || "showthat skill-buff-tip") });
+                raw += en;
+            } else {
+                return false;
+            }
+            c = c.nextSibling;
+        }
+        if (!spans.length) return false;
+        var key = raw.replace(/[\s\u00a0]+/g, " ").trim();
+        if (!key || HAS_CJK.test(key) || !HAS_LETTER.test(key)) return false;
+        var zhText = translateSingle(key);
+        if (zhText === key || !HAS_CJK.test(zhText)) return false;
+        var out = escHtmlText(zhText);
+        var tokens = [];
+        for (var i = 0; i < spans.length; i++) {
+            var tok = "\u0000" + i + "\u0000";
+            tokens.push(tok);
+            if (spans[i].zh) out = out.split(spans[i].zh).join(tok);
+        }
+        for (var j = 0; j < spans.length; j++) {
+            var sp = spans[j];
+            var html = '<span class="' + escHtmlText(sp.cls) + '"><strong>' + escHtmlText(sp.zh) + '</strong><div class="showthis">' + escHtmlText(sp.desc) + '</div></span>';
+            out = out.split(tokens[j]).join(html);
+        }
+        out = out.split("\u0000").join("");
+        if (!HAS_CJK.test(out)) return false;
+        block.innerHTML = out;
+        return true;
+    }
     function walk(node) {
         if (!isZhActive() || !node) return;
-        if (node.nodeType === 3) { translateTextNode(node); return; }
+        if (node.nodeType === 3) {
+            if (node.parentNode && node.parentNode.nodeType === 1 && hasSkillBuffTip(node.parentNode) && translateSkillBuffBlock(node.parentNode)) return;
+            translateTextNode(node); return;
+        }
         if (node.nodeType !== 1 && node.nodeType !== 9 && node.nodeType !== 11) return;
-        if (node.nodeType === 1) { if (SKIP_TAGS[String(node.tagName || "").toUpperCase()]) return; for (var a = 0; a < ATTRS.length; a++) translateAttr(node, ATTRS[a]); }
+        if (node.nodeType === 1) {
+            if (hasSkillBuffTip(node) && translateSkillBuffBlock(node)) return;
+            if (SKIP_TAGS[String(node.tagName || "").toUpperCase()]) return;
+            for (var a = 0; a < ATTRS.length; a++) translateAttr(node, ATTRS[a]);
+        }
         var child = node.firstChild; while (child) { walk(child); child = child.nextSibling; }
     }
     var observer = new MutationObserver(function (mutations) {
