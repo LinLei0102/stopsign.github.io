@@ -617,6 +617,83 @@
     function escHtmlText(s) {
         return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
+    var RES_ICON_DEFS = {
+        "coins.svg": { en: "Coins", zh: "金币" },
+        "mana.svg": { en: "Mana", zh: "法力" },
+        "credit.svg": { en: "Credit", zh: "信用点" },
+        "starBead.svg": { en: "Star Beads", zh: "星珠" }
+    };
+    function resourceIconDef(node) {
+        if (!node || node.nodeType !== 1 || String(node.tagName || "").toUpperCase() !== "IMG") return null;
+        var cls = " " + String(node.className || "").replace(/[\s\u00a0]+/g, " ") + " ";
+        if (cls.indexOf(" inline-res-icon ") === -1) return null;
+        var src = node.getAttribute ? String(node.getAttribute("src") || "") : "";
+        for (var file in RES_ICON_DEFS) {
+            if (!Object.prototype.hasOwnProperty.call(RES_ICON_DEFS, file)) continue;
+            if (src === "img/" + file || src.slice(-("img/" + file).length) === "img/" + file) return { file: file, en: RES_ICON_DEFS[file].en, zh: RES_ICON_DEFS[file].zh };
+        }
+        return null;
+    }
+    function hasResourceIconChild(el) {
+        if (!el || el.nodeType !== 1) return false;
+        var c = el.firstChild;
+        while (c) { if (resourceIconDef(c)) return true; c = c.nextSibling; }
+        return false;
+    }
+    /* resortData.insertResourceIcons() injects an <img> before Coins/Mana/Credit/Star Beads,
+       splitting the sentence into multiple text nodes. Rebuild the English sentence (icon + following
+       word -> word), translate it as a whole, then put the same icons before the translated terms. */
+    function translateResourceIconBlock(block) {
+        if (!block || block.nodeType !== 1 || !hasResourceIconChild(block)) return false;
+        var raw = "", icons = [], pending = null, hasIcon = false;
+        var c = block.firstChild;
+        while (c) {
+            if (c.nodeType === 3) {
+                var txt = c.nodeValue || "";
+                if (pending) {
+                    var trimmed = txt.replace(/^[\s\u00a0]+/, "");
+                    var word = trimmed.slice(0, pending.en.length);
+                    var after = trimmed.charAt(pending.en.length);
+                    if (!word || word.toLowerCase() !== pending.en.toLowerCase() || (after && /[A-Za-z]/.test(after))) return false;
+                    raw += word + trimmed.slice(pending.en.length);
+                    icons.push(pending);
+                    pending = null;
+                } else {
+                    raw += txt;
+                }
+            } else if (c.nodeType === 1) {
+                var def = resourceIconDef(c);
+                if (!def || pending) return false;
+                pending = def;
+                hasIcon = true;
+            } else {
+                return false;
+            }
+            c = c.nextSibling;
+        }
+        if (!hasIcon || pending) return false;
+        var key = raw.replace(/[\s\u00a0]+/g, " ").trim();
+        if (!key || HAS_CJK.test(key) || !HAS_LETTER.test(key)) return false;
+        var zhText = translateSingle(key);
+        if (zhText === key || !HAS_CJK.test(zhText)) return false;
+        var out = escHtmlText(zhText);
+        var toks = [];
+        for (var i = 0; i < icons.length; i++) {
+            var idx = out.indexOf(icons[i].zh);
+            if (idx < 0) continue;
+            var tok = "\u0000" + toks.length + "\u0000";
+            out = out.slice(0, idx) + tok + out.slice(idx + icons[i].zh.length);
+            toks.push({ tok: tok, def: icons[i] });
+        }
+        for (var j = 0; j < toks.length; j++) {
+            var td = toks[j].def;
+            var html = '<img class="inline-res-icon" src="img/' + td.file + '" alt="" draggable="false"> ' + td.zh;
+            out = out.split(toks[j].tok).join(html);
+        }
+        if (!toks.length || !HAS_CJK.test(out)) return false;
+        block.innerHTML = out;
+        return true;
+    }
     /* skills.wrapBuffNamesInHtml() splits a description into text nodes plus .skill-buff-tip spans,
        so the whole sentence can no longer match DICT/RULES. Rebuild the sentence, translate it as a
        whole, then re-wrap the translated buff names with their translated hover descriptions. */
@@ -669,11 +746,13 @@
     function walk(node) {
         if (!isZhActive() || !node) return;
         if (node.nodeType === 3) {
+            if (node.parentNode && node.parentNode.nodeType === 1 && hasResourceIconChild(node.parentNode) && translateResourceIconBlock(node.parentNode)) return;
             if (node.parentNode && node.parentNode.nodeType === 1 && hasSkillBuffTip(node.parentNode) && translateSkillBuffBlock(node.parentNode)) return;
             translateTextNode(node); return;
         }
         if (node.nodeType !== 1 && node.nodeType !== 9 && node.nodeType !== 11) return;
         if (node.nodeType === 1) {
+            if (hasResourceIconChild(node) && translateResourceIconBlock(node)) return;
             if (hasSkillBuffTip(node) && translateSkillBuffBlock(node)) return;
             if (SKIP_TAGS[String(node.tagName || "").toUpperCase()]) return;
             for (var a = 0; a < ATTRS.length; a++) translateAttr(node, ATTRS[a]);
