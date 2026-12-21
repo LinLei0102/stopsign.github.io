@@ -311,6 +311,9 @@ let view = {
                 view.updateVal("deathSummary", `Time ${round1Fixed(runClock)}s | Level ${data.battle.levelState.level} | Kills ${data.battle.enemiesKilled} | Coins ${intToStringRound(killCoins)}${shardsTxt}${retryTxt}`, "innerHTML");
             }
             view.updateVal("deathManaBonus", `+${round1(manaBonus)} base mana capacity`);
+            const translateUi = (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate)
+                ? window.__hotSpringsZh.translate
+                : function(text) { return text; };
             const runSettings = data.battle.cloneRunSettings;
             if (bonfire.isApplyLiveSettingsToNextClone()) {
                 const livePlan = bonfire.getCreateClonePlan();
@@ -318,12 +321,12 @@ let view = {
                 const retryLabel = bonfire.cloneLiveSettingsDifferFromStored()
                     ? "Try Again with changed settings"
                     : "Try Again with the same settings";
-                view.updateVal("tryAgainButton", `${retryLabel} - ${bonfire.formatCloneCostHtml(livePlan.manaCost)}`, "innerHTML");
+                view.updateVal("tryAgainButton", `${translateUi(retryLabel)} - ${bonfire.formatCloneCostHtml(livePlan.manaCost)}`, "innerHTML");
                 view.updateVal("tryAgainButton", !canRetry, "disabled");
             } else if (runSettings) {
                 const retryMana = runSettings.manaCost || bonfire.getCloneManaCostFromSnapshot(runSettings.cloneDensity);
                 const canRetry = bonfire.canAffordRetryWithStoredSettings();
-                view.updateVal("tryAgainButton", `Try Again with the same settings - ${bonfire.formatCloneCostHtml(retryMana)}`, "innerHTML");
+                view.updateVal("tryAgainButton", `${translateUi("Try Again with the same settings")} - ${bonfire.formatCloneCostHtml(retryMana)}`, "innerHTML");
                 view.updateVal("tryAgainButton", !canRetry, "disabled");
             } else {
                 view.updateVal("tryAgainButton", "Try Again?");
