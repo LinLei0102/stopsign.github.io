@@ -3395,10 +3395,14 @@ let view = {
         if (!site || site.status !== "building") {
             return "";
         }
+        const zh = !!(typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled());
+        const translateUi = (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate)
+            ? window.__hotSpringsZh.translate
+            : function(text) { return text; };
         const def = resortData.foxDenUnlockGetDef(unlockKey);
-        const name = (def && def.label) || unlockKey;
+        const name = translateUi(String((def && def.label) || unlockKey));
         const progress = resortData.collectedProgressLabel(site.delivered, site.required);
-        const paused = site.paused ? " (paused)" : "";
+        const paused = site.paused ? (zh ? "（已暂停）" : " (paused)") : "";
         return `${name}${paused}<br>${progress}`;
     },
     bindConstructionSlotTip: function(unlockKey) {
