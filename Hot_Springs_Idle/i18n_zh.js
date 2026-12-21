@@ -645,6 +645,7 @@
        word -> word), translate it as a whole, then put the same icons before the translated terms. */
     function translateResourceIconBlock(block) {
         if (!block || block.nodeType !== 1 || !hasResourceIconChild(block)) return false;
+        if (hasSkillBuffTip(block)) return translateMixedBlock(block);
         var raw = "", icons = [], pending = null, hasIcon = false;
         var c = block.firstChild;
         while (c) {
@@ -699,6 +700,7 @@
        whole, then re-wrap the translated buff names with their translated hover descriptions. */
     function translateSkillBuffBlock(block) {
         if (!block || block.nodeType !== 1 || !hasSkillBuffTip(block)) return false;
+        if (hasResourceIconChild(block)) return translateMixedBlock(block);
         var raw = "", spans = [];
         var c = block.firstChild;
         while (c) {
@@ -739,6 +741,79 @@
             out = out.split(tokens[j]).join(html);
         }
         out = out.split("\u0000").join("");
+        if (!HAS_CJK.test(out)) return false;
+        block.innerHTML = out;
+        return true;
+    }
+    /* Some descriptions contain both a buff-tip span and a resource icon, e.g.
+       "Desensitized stacks when gaining coins." Each single-feature handler rejects blocks
+       containing the other's markup, so rebuild and re-wrap both in one pass. */
+    function translateMixedBlock(block) {
+        if (!block || block.nodeType !== 1 || !hasSkillBuffTip(block) || !hasResourceIconChild(block)) return false;
+        var raw = "", spans = [], icons = [], pending = null;
+        var c = block.firstChild;
+        while (c) {
+            if (c.nodeType === 3) {
+                var txt = c.nodeValue || "";
+                if (pending) {
+                    var trimmed = txt.replace(/^[\s\u00a0]+/, "");
+                    var word = trimmed.slice(0, pending.en.length);
+                    var after = trimmed.charAt(pending.en.length);
+                    if (!word || word.toLowerCase() !== pending.en.toLowerCase() || (after && /[A-Za-z]/.test(after))) return false;
+                    raw += word + trimmed.slice(pending.en.length);
+                    icons.push(pending);
+                    pending = null;
+                } else {
+                    raw += txt;
+                }
+            } else if (c.nodeType === 1) {
+                var def = resourceIconDef(c);
+                if (def) {
+                    if (pending) return false;
+                    pending = def;
+                } else if (c.className && (" " + String(c.className).replace(/[\s\u00a0]+/g, " ") + " ").indexOf(" skill-buff-tip ") !== -1) {
+                    var strongEl = c.getElementsByTagName ? c.getElementsByTagName("strong")[0] : null;
+                    var en = strongEl ? String(strongEl.textContent || "").replace(/[\s\u00a0]+/g, " ").trim() : "";
+                    if (!en || HAS_CJK.test(en) || !/^[A-Za-z ]+$/.test(en)) return false;
+                    var zh = translateSingle(en);
+                    if (!zh || zh === en || !HAS_CJK.test(zh)) return false;
+                    var descEl = c.getElementsByTagName ? c.getElementsByTagName("div")[0] : null;
+                    if (!descEl) descEl = c.querySelector ? c.querySelector(".showthis") : null;
+                    var desc = descEl ? String(descEl.textContent || "") : "";
+                    var zhDesc = desc ? translateString(desc) : "";
+                    spans.push({ zh: zh, desc: zhDesc, cls: String(c.className || "showthat skill-buff-tip") });
+                    raw += en;
+                } else {
+                    return false;
+                }
+            } else {
+                return false;
+            }
+            c = c.nextSibling;
+        }
+        if (pending || !spans.length || !icons.length) return false;
+        var key = raw.replace(/[\s\u00a0]+/g, " ").trim();
+        if (!key || HAS_CJK.test(key) || !HAS_LETTER.test(key)) return false;
+        var zhText = translateSingle(key);
+        if (zhText === key || !HAS_CJK.test(zhText)) return false;
+        var out = escHtmlText(zhText);
+        var i, tok;
+        for (i = 0; i < spans.length && i < 100; i++) {
+            tok = "\u0000S" + i + "\u0000";
+            out = out.split(spans[i].zh).join(tok);
+        }
+        for (i = 0; i < icons.length && i < 100; i++) {
+            tok = "\u0000R" + i + "\u0000";
+            out = out.split(icons[i].zh).join(tok);
+        }
+        for (i = 0; i < spans.length && i < 100; i++) {
+            var sp = spans[i];
+            out = out.split("\u0000S" + i + "\u0000").join('<span class="' + escHtmlText(sp.cls) + '"><strong>' + escHtmlText(sp.zh) + '</strong><div class="showthis">' + escHtmlText(sp.desc) + '</div></span>');
+        }
+        for (i = 0; i < icons.length && i < 100; i++) {
+            var ic = icons[i];
+            out = out.split("\u0000R" + i + "\u0000").join('<img class="inline-res-icon" src="img/' + ic.file + '" alt="" draggable="false"> ' + ic.zh);
+        }
         if (!HAS_CJK.test(out)) return false;
         block.innerHTML = out;
         return true;
