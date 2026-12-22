@@ -294,6 +294,7 @@
         [/^Next attack: \+([\s\S]*?)% damage$/, "下一次攻击：伤害 +$1%"],
         [/^Capacity multiplier: x([\s\S]*?)$/, "容量倍率：×$1"],
         [/^Write Legend ([\s\S]*?): ([\s\S]*?) Stars,$/, "撰写传奇 $1：$2 颗星，"],
+        [/^Legend (\d+)$/, "传奇 $1"],
         [/^([\s\S]*?)\/100 \| \+([\s\S]*?)\/s for Power 2$/, "$1/100 | 功率2时每秒 +$2"],
         [/^Current: \+([\s\S]*?) slap \(base\)$/, "当前：拍击基础伤害 +$1"],
         [/^Fox Den Queue Slots: \+([\s\S]*?)$/, "狐穴队列槽位：+$1"],

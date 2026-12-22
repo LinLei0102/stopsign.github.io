@@ -6301,15 +6301,18 @@ let view = {
         const stars = engine.getTotalEarnedStarsCount();
         const hasNext = shrineCards.hasNextLegend(written);
         const ready = stars >= req && hasNext;
+        const translateUi = (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate)
+            ? window.__hotSpringsZh.translate
+            : function(text) { return text; };
         const legendText = function(n) {
-            return String(shrineCards.legendEffectText(n))
+            return translateUi(String(shrineCards.legendEffectText(n)))
                 .replace(/&/g, "&amp;")
                 .replace(/</g, "&lt;")
                 .replace(/>/g, "&gt;")
                 .replace(/\n/g, "<br>");
         };
-        view.updateVal("legendRequirementPrefix", `Write Legend ${nextNumber}: ${req} Stars, `);
-        view.updateVal("legendCurrentStars", `Current Stars: ${stars}`);
+        view.updateVal("legendRequirementPrefix", translateUi(`Write Legend ${nextNumber}: ${req} Stars, `));
+        view.updateVal("legendCurrentStars", translateUi(`Current Stars: ${stars}`));
         view.updateVal("legendCurrentStars", stars >= req, "classList.toggle", "legend-current-stars--ready");
         view.updateVal("legendCurrentStars", stars < req, "classList.toggle", "legend-current-stars--short");
         view.updateVal("legendStarWarning", stars >= req ? "none" : "", "style.display");
@@ -6323,9 +6326,9 @@ let view = {
         view.updateVal("legendMaxDivinityGainValue", gain, "textContent", "floor");
         view.updateVal("legendPenalty_row", engine.getLegendPenaltyText(), "textContent");
         const parts = [];
-        parts.push(`<div class="legend-card ${ready ? "legend-card--ready" : "legend-card--short"}"><div class="legend-card-title">Legend ${nextNumber}</div><div class="legend-card-text">${legendText(nextNumber)}</div></div>`);
+        parts.push(`<div class="legend-card ${ready ? "legend-card--ready" : "legend-card--short"}"><div class="legend-card-title">${translateUi(`Legend ${nextNumber}`)}</div><div class="legend-card-text">${legendText(nextNumber)}</div></div>`);
         for (let n = written; n >= 1; n--) {
-            parts.push(`<div class="legend-card legend-card--written"><div class="legend-card-title">Legend ${n}</div><div class="legend-card-text">${legendText(n)}</div></div>`);
+            parts.push(`<div class="legend-card legend-card--written"><div class="legend-card-title">${translateUi(`Legend ${n}`)}</div><div class="legend-card-text">${legendText(n)}</div></div>`);
         }
         view.updateVal("legendList", parts.join(""), "innerHTML");
     },
