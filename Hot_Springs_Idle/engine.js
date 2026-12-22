@@ -10283,7 +10283,10 @@ let engine = {
             return "";
         }
         const remainMs = Math.max(0, 30000 - (decayAccMs || 0));
-        return `${p} / ${cap}<br>+${round1(p * 0.5)}% speed<br>${Math.ceil(remainMs / 1000)}s to next decrease`;
+        const zh = !!(typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled());
+        const speedText = zh ? `+${round1(p * 0.5)}% 移动速度` : `+${round1(p * 0.5)}% speed`;
+        const decayText = zh ? `${Math.ceil(remainMs / 1000)} 秒后下一次衰减` : `${Math.ceil(remainMs / 1000)}s to next decrease`;
+        return `${p} / ${cap}<br>${speedText}<br>${decayText}`;
     },
     getPathSegmentRoadTipHtml: function(segmentIndex) {
         const seg = engine.getPathSegmentData(segmentIndex);
