@@ -574,6 +574,7 @@
         [new RegExp("^Haulers carry (.+?) per trip, alternate between the checked resources, and only leave when that full amount is available\\.$"), "搬运工每次往返携带 $1，在已勾选的资源之间轮流搬运，并且只有当完整携带量都已备齐时才会出发。"],
         [new RegExp("^spends (.+?) divinity on one pack\\. The pack rarity is (.+?)% Common / (.+?)% Rare / (.+?)% Epic\\.$"), "花费 $1 点神性购买一包卡牌。卡包稀有度分布为：普通 $2% / 稀有 $3% / 史诗 $4%。"],
         [new RegExp("^Collect Stone sends the Okami to the spring\\. She gathers for 5 seconds, then that stone is added to the Stone Pile\\. The button shows the amount\\. The base is 4\\. After Learn the Best Stones, the total level of every earth spirit is added\\. Okami Stone Bonus then adds 10% per rare card and 25% per epic card, and that total is rounded up\\. Echoed Shelving then multiplies that stone by x(.+?) \\(x1\\.25 per level\\), rounded up\\. This trip uses the Okami, and it pauses her current path job\\.$"), "“收集石头”会派大神前往泉眼。她采集5秒，然后将石头加入石堆。按钮会显示数量。基础值为4。学习“最佳石料”后，会加上所有土灵的总等级；随后每张稀有卡牌使大神采石加成 +10%，每张史诗卡牌 +25%，总数向上取整。回响架子随后将获得的石头乘以 ×$1（每级 ×1.25），向上取整。这次行程会占用大神，并暂停她当前的路径工作。"],
+        [/^Select (\d+) cards?\.$/, "请选择$1张卡牌。"],
     ];
     var RULES = RULE_DEFS.map(function (d) { return { re: d[0], repl: d[1] }; });
     var ATTRS = ["title", "aria-label", "placeholder", "alt"];
