@@ -175,7 +175,11 @@ let view = {
         const transitioning = (data.battle.transitionCountdownMs || 0) > 0;
         if (transitioning) {
             const sec = Math.ceil(data.battle.transitionCountdownMs / 1000);
-            view.updateVal("waveInfoTransition", `${data.battle.transitionMessage} (${sec}s)`);
+            const zhTransition = !!(typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled());
+            const translateTransition = (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate)
+                ? window.__hotSpringsZh.translate
+                : function(text) { return text; };
+            view.updateVal("waveInfoTransition", `${translateTransition(data.battle.transitionMessage)} ${zhTransition ? `（${sec}秒）` : `(${sec}s)`}`);
             view.updateVal("waveInfoTransition", "", "style.display");
         } else {
             view.updateVal("waveInfoTransition", "none", "style.display");
@@ -5363,7 +5367,10 @@ let view = {
     updateHistoryList: function() {
         const el = viewData.cached.historyList;
         const runs = data.progress.runHistory || [];
-        let html = `<div class="history-row history-header"><span>Map</span><span>Duration</span><span>Level</span><span>Kills</span><span>${resortData.resourceIconHtml("coins")} Coins</span><span>Shards</span><span>Okami Exp</span><span>Density</span></div>`;
+        const translateHistory = (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate)
+            ? window.__hotSpringsZh.translate
+            : function(text) { return text; };
+        let html = `<div class="history-row history-header"><span>${translateHistory("Map")}</span><span>${translateHistory("Duration")}</span><span>${translateHistory("Level")}</span><span>${translateHistory("Kills")}</span><span>${resortData.resourceIconHtml("coins")} ${translateHistory("Coins")}</span><span>${translateHistory("Shards")}</span><span>${translateHistory("Okami Exp")}</span><span>${translateHistory("Density")}</span></div>`;
         if (!runs.length) {
             html += `<div class="muted-text">No runs yet.</div>`;
         }
@@ -5388,7 +5395,7 @@ let view = {
                     }
                     return row;
                 }).join(" | ");
-                html += `<div class="history-talent muted-text">Talent Levels: ${talentText}</div>`;
+                html += `<div class="history-talent muted-text">${translateHistory("Talent Levels:")} ${translateHistory(talentText)}</div>`;
             }
             html += `</div>`;
         }
