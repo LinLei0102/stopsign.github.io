@@ -399,19 +399,23 @@ let view = {
         const skills = data.progress.skills;
         const keys = Object.keys(skills);
         const rows = [];
+        const zh = !!(typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled());
+        const translateUi = (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate)
+            ? window.__hotSpringsZh.translate
+            : function(text) { return text; };
         for (let i = 0; i < keys.length; i++) {
             const k = keys[i];
             const sk = skills[k];
             const t0 = start[k] !== undefined ? start[k] : 0;
             const t1 = sk.talentLevel || 0;
             if (t1 > t0) {
-                rows.push(`<div class="death-talent-row">${sk.name} talent ${t0}→${t1}</div>`);
+                rows.push(`<div class="death-talent-row">${translateUi(sk.name)}${zh ? " 天赋" : " talent"} ${t0}→${t1}</div>`);
             }
         }
         if (!rows.length) {
             return "";
         }
-        return `<div class="death-talent-title">Talent this run</div>${rows.join("")}`;
+        return `<div class="death-talent-title">${zh ? "本轮天赋提升" : "Talent this run"}</div>${rows.join("")}`;
     },
     updateMenuNumbers: function() {
         if (!bonfire.isGrowthBlessingUnlocked() && data.battle.currentTab === "leveling") {
