@@ -6311,12 +6311,36 @@ let view = {
         const translateUi = (typeof window !== "undefined" && window.__hotSpringsZh && window.__hotSpringsZh.translate)
             ? window.__hotSpringsZh.translate
             : function(text) { return text; };
+        const zhLegend = !!(typeof window !== "undefined" && (
+            (window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled())
+            || !(window.localStorage && window.localStorage.getItem("hotSpringsIdle.uiLanguage") === "en")
+        ));
+        const legendZhLines = {
+            1: [
+                "增加 10 项消耗神性的神社升级。",
+                "神性/秒 ×2",
+                "最大密度设为灵珠等级/2",
+                "增加 4 项蓄水池升级，可用精华购买更多精灵"
+            ],
+            2: [
+                "增加 10 项消耗神性的神社升级。",
+                "大神经验获取 ×1.5"
+            ],
+            3: [
+                "增加 17 项消耗神性的神社升级。",
+                "精灵经验获取 ×1.5"
+            ]
+        };
         const legendText = function(n) {
-            return translateUi(String(shrineCards.legendEffectText(n)))
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/\n/g, "<br>");
+            const lines = String(shrineCards.legendEffectText(n)).split("\n");
+            const zhLines = zhLegend ? legendZhLines[n] : null;
+            return lines.map(function(line, idx) {
+                const text = zhLines && zhLines[idx] ? zhLines[idx] : translateUi(line);
+                return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            }).join("<br>");
+        };
+        const legendTitle = function(n) {
+            return zhLegend ? `传奇 ${n}` : translateUi(`Legend ${n}`);
         };
         view.updateVal("legendRequirementPrefix", translateUi(`Write Legend ${nextNumber}: ${req} Stars, `));
         view.updateVal("legendCurrentStars", translateUi(`Current Stars: ${stars}`));
@@ -6333,9 +6357,9 @@ let view = {
         view.updateVal("legendMaxDivinityGainValue", gain, "textContent", "floor");
         view.updateVal("legendPenalty_row", engine.getLegendPenaltyText(), "textContent");
         const parts = [];
-        parts.push(`<div class="legend-card ${ready ? "legend-card--ready" : "legend-card--short"}"><div class="legend-card-title">${translateUi(`Legend ${nextNumber}`)}</div><div class="legend-card-text">${legendText(nextNumber)}</div></div>`);
+        parts.push(`<div class="legend-card ${ready ? "legend-card--ready" : "legend-card--short"}"><div class="legend-card-title">${legendTitle(nextNumber)}</div><div class="legend-card-text">${legendText(nextNumber)}</div></div>`);
         for (let n = written; n >= 1; n--) {
-            parts.push(`<div class="legend-card legend-card--written"><div class="legend-card-title">${translateUi(`Legend ${n}`)}</div><div class="legend-card-text">${legendText(n)}</div></div>`);
+            parts.push(`<div class="legend-card legend-card--written"><div class="legend-card-title">${legendTitle(n)}</div><div class="legend-card-text">${legendText(n)}</div></div>`);
         }
         view.updateVal("legendList", parts.join(""), "innerHTML");
     },
