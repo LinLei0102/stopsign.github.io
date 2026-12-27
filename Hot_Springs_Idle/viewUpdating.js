@@ -6394,7 +6394,7 @@ let view = {
             if (emptyEl) {
                 emptyEl.style.display = "";
             }
-            list.innerHTML = "";
+            view.setHtmlIfChanged("cardBonusesList", list, "");
             return;
         }
         const keys = shrineCards.getReceivedKeys();
@@ -6402,7 +6402,7 @@ let view = {
             if (emptyEl) {
                 emptyEl.style.display = "";
             }
-            list.innerHTML = "";
+            view.setHtmlIfChanged("cardBonusesList", list, "");
             return;
         }
         if (emptyEl) {
@@ -6445,9 +6445,7 @@ let view = {
             html += `<div class="card-bonuses-bonus-text">${shrineCards.getRowBonusText(key)}</div>`;
             html += `</div>`;
         }
-        if (list.innerHTML !== html) {
-            list.innerHTML = html;
-        }
+        view.setHtmlIfChanged("cardBonusesList", list, html);
     },
     updatePrestigeTab: function() {
         view.updateShrineClassControls();
@@ -7432,6 +7430,18 @@ let view = {
     },
 
     //helpers
+    setHtmlIfChanged: function(id, el, html) {
+        if (!el) {
+            return false;
+        }
+        const prev = viewData.prevValues[id] || (viewData.prevValues[id] = {});
+        if (prev.lastRawHtml === html) {
+            return false;
+        }
+        el.innerHTML = html;
+        prev.lastRawHtml = html;
+        return true;
+    },
     scheduleUpdate: function(elementId, value, type) {
         if (typeof isProcessingOffline !== "undefined" && isProcessingOffline) {
             return;
@@ -7490,9 +7500,7 @@ let view = {
         for (let bi = 0; bi < lines.length; bi++) {
             summaryHtml += `<div>${view.escapeHtml(lines[bi])}</div>`;
         }
-        if (summaryEl && summaryEl.innerHTML !== summaryHtml) {
-            summaryEl.innerHTML = summaryHtml;
-        }
+        view.setHtmlIfChanged("prestigePackSummary", summaryEl, summaryHtml);
         if (summary) {
             return;
         }
@@ -7505,24 +7513,18 @@ let view = {
             countsHtml += `<div class="prestige-pack-count-row"><img class="shrine-pack-icon" src="img/${rarity}.svg" alt="" draggable="false"><span>x${n}</span></div>`;
         }
         const countsEl = viewData.cached.prestigePackCounts || document.getElementById("prestigePackCounts");
-        if (countsEl && countsEl.innerHTML !== countsHtml) {
-            countsEl.innerHTML = countsHtml;
-        }
+        view.setHtmlIfChanged("prestigePackCounts", countsEl, countsHtml);
         const previewRarity = (session.openPack && session.openPack.rarity) || session.previewRarity;
         const previewEl = viewData.cached.prestigePackPreview || document.getElementById("prestigePackPreview");
         const oddsEl = viewData.cached.prestigePackOdds || document.getElementById("prestigePackOdds");
         const packDef = previewRarity && shrineCards.packDefs[previewRarity];
         if (previewEl) {
             const imgHtml = packDef ? `<img src="img/${previewRarity}.svg" alt="" draggable="false">` : "";
-            if (previewEl.innerHTML !== imgHtml) {
-                previewEl.innerHTML = imgHtml;
-            }
+            view.setHtmlIfChanged("prestigePackPreview", previewEl, imgHtml);
         }
         if (oddsEl) {
             const oddsHtml = packDef ? packDef.oddsHtml : "";
-            if (oddsEl.innerHTML !== oddsHtml) {
-                oddsEl.innerHTML = oddsHtml;
-            }
+            view.setHtmlIfChanged("prestigePackOdds", oddsEl, oddsHtml);
         }
         const cardsEl = viewData.cached.prestigePackCards || document.getElementById("prestigePackCards");
         let cardsHtml = "";
@@ -7553,9 +7555,7 @@ let view = {
                 cardsHtml += `<button type="button" class="prestige-pack-card${selClass}" style="border-color:${border};background:${bg}" onclick="events.selectPrestigeCard(${i})"><div class="prestige-pack-card-name">${view.escapeHtml(name)}</div><div class="prestige-pack-card-effect">${view.escapeHtml(effect)}</div>${maxHtml}</button>`;
             }
         }
-        if (cardsEl && cardsEl.innerHTML !== cardsHtml) {
-            cardsEl.innerHTML = cardsHtml;
-        }
+        view.setHtmlIfChanged("prestigePackCards", cardsEl, cardsHtml);
         const errEl = viewData.cached.prestigePackError || document.getElementById("prestigePackError");
         if (errEl) {
             errEl.textContent = viewData.prestigePackError || "";
