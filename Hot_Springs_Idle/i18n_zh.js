@@ -581,6 +581,9 @@
         [/^Select (\d+) cards?\.$/, "请选择$1张卡牌。"],
         [/^(Wink|Leer) ([\d,]+(?:\.\d+)?[KMBT]?)$/, "$1 $2"],
         [/^Lv\.? (\d+)$/, "等级 $1"],
+        [/^([\d,]+(?:\.\d+)?[KMBT]?) stone \/ ([\d,]+(?:\.\d+)?[KMBT]?) ore \/ ([\d,]+(?:\.\d+)?[KMBT]?) limestone$/, "$1 石头 / $2 矿石 / $3 石灰石"],
+        [/^([\d,]+(?:\.\d+)?[KMBT]?) stone\/ore$/, "$1 石头/矿石"],
+        [/^([\d,]+(?:\.\d+)?[KMBT]?) stone \/ ([\d,]+(?:\.\d+)?[KMBT]?) ore$/, "$1 石头 / $2 矿石"],
     ];
     var RULES = RULE_DEFS.map(function (d) { return { re: d[0], repl: d[1] }; });
     var ATTRS = ["title", "aria-label", "placeholder", "alt"];

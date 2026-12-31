@@ -6588,13 +6588,17 @@ let engine = {
     formatEarthSpiritPebbleCarry: function(spirit) {
         const raw = engine.getEarthSpiritPebbleCarryAmount(spirit);
         const stone = engine.applyEchoedShelving(raw);
+        const zh = !!(typeof window !== "undefined" && (
+            (window.__hotSpringsZh && window.__hotSpringsZh.isEnabled && window.__hotSpringsZh.isEnabled())
+            || !(window.localStorage && window.localStorage.getItem("hotSpringsIdle.uiLanguage") === "en")
+        ));
         if (engine.isTeachSpiritsToSortStoneBought()) {
-            return stone + " stone / " + raw + " ore / " + raw + " limestone";
+            return zh ? `${stone} 石头 / ${raw} 矿石 / ${raw} 石灰石` : stone + " stone / " + raw + " ore / " + raw + " limestone";
         }
         if (stone === raw) {
-            return raw + " stone/ore";
+            return zh ? `${raw} 石头/矿石` : raw + " stone/ore";
         }
-        return stone + " stone / " + raw + " ore";
+        return zh ? `${stone} 石头 / ${raw} 矿石` : stone + " stone / " + raw + " ore";
     },
     getPondWaterSpiritSlotMax: function() {
         return 3;
